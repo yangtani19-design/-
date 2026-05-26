@@ -1,0 +1,1177 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <title>내 몸상태에 맞는 잡곡 찾기</title>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --red:       #E31837;
+      --red-dark:  #C0132C;
+      --red-soft:  #FEF2F4;
+      --cream:     #F5EDD8;
+      --cream-mid: #EDE0C4;
+      --dark:      #1A1A1A;
+      --mid:       #3D3D3D;
+      --muted:     #787878;
+      --gray-1:    #F7F7F5;
+      --gray-2:    #E8E8E8;
+      --gray-3:    #C8C8C8;
+      --white:     #FFFFFF;
+      --shadow-sm: 0 2px 8px rgba(0,0,0,.08);
+      --shadow-md: 0 4px 20px rgba(0,0,0,.10);
+      --shadow-lg: 0 8px 32px rgba(0,0,0,.14);
+      --radius-sm: 8px;
+      --radius-md: 14px;
+      --radius-lg: 22px;
+      --font: 'Noto Sans KR', sans-serif;
+    }
+
+    html, body {
+      height: 100%;
+      font-family: var(--font);
+      background: var(--cream);
+      color: var(--dark);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    #app {
+      min-height: 100vh;
+      max-width: 480px;
+      margin: 0 auto;
+      background: var(--white);
+      position: relative;
+      overflow-x: hidden;
+    }
+
+    .screen {
+      display: none;
+      width: 100%;
+      min-height: 100vh;
+      flex-direction: column;
+    }
+    .screen.active { display: flex; }
+
+
+    /* ════════════════════════════════
+       START SCREEN
+    ════════════════════════════════ */
+    #screen-start {
+      height: 100vh;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--cream);
+    }
+
+    .start-hero-img {
+      flex: 1;
+      min-height: 0;
+      overflow: hidden;
+      position: relative;
+      background: var(--cream);
+    }
+
+    /* ✅ 개선: 이미지 렌더링 품질 최적화 */
+    .start-hero-img img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: top center;
+      display: block;
+      /* 고해상도 디스플레이에서 선명하게 */
+      image-rendering: -webkit-optimize-contrast;
+      image-rendering: auto;
+    }
+
+    .start-bottom {
+      flex-shrink: 0;
+      background: var(--white);
+      padding: 16px 20px 28px;
+      border-top: 2px solid var(--cream-mid);
+    }
+
+    .btn-start {
+      width: 100%;
+      padding: 18px;
+      background: var(--red);
+      color: var(--white);
+      border: none;
+      border-radius: var(--radius-lg);
+      font-size: 18px;
+      font-weight: 900;
+      font-family: var(--font);
+      cursor: pointer;
+      letter-spacing: -.3px;
+      transition: background .15s, transform .15s;
+      box-shadow: 0 6px 20px rgba(227,24,55,.32);
+    }
+    .btn-start:active {
+      background: var(--red-dark);
+      transform: scale(.98);
+    }
+
+    .start-legal {
+      text-align: center;
+      margin-top: 10px;
+      font-size: 11px;
+      color: var(--gray-3);
+    }
+
+
+    /* ════════════════════════════════
+       QUIZ SCREEN
+    ════════════════════════════════ */
+    #screen-quiz { background: var(--white); }
+
+    .quiz-header {
+      padding: 20px 24px 0;
+      background: var(--white);
+    }
+
+    .quiz-topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 20px;
+    }
+
+    .btn-back {
+      background: transparent;
+      border: 1.5px solid var(--gray-2);
+      border-radius: var(--radius-sm);
+      width: 40px; height: 40px;
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer;
+      color: var(--mid);
+      font-size: 18px;
+      transition: border-color .15s, background .15s;
+    }
+    .btn-back:active { background: var(--gray-1); }
+
+    .quiz-counter {
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--muted);
+    }
+    .quiz-counter strong {
+      color: var(--red);
+      font-weight: 900;
+      font-size: 17px;
+    }
+
+    .progress-track {
+      height: 5px;
+      background: var(--gray-2);
+      border-radius: 99px;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      background: var(--red);
+      border-radius: 99px;
+      transition: width .45s cubic-bezier(.4,0,.2,1);
+    }
+
+    .quiz-body {
+      flex: 1;
+      padding: 40px 28px 24px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .question-num {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 2px;
+      color: var(--red);
+      text-transform: uppercase;
+      margin-bottom: 18px;
+    }
+
+    .question-text {
+      font-size: 30px;
+      font-weight: 900;
+      line-height: 1.38;
+      color: var(--dark);
+      flex: 1;
+      letter-spacing: -.6px;
+      white-space: pre-line;
+    }
+
+    .question-emoji {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 96px;
+      line-height: 1;
+      filter: drop-shadow(0 4px 12px rgba(0,0,0,.12));
+      animation: emoji-in .3s ease;
+    }
+    @keyframes emoji-in {
+      from { transform: scale(.7); opacity: 0; }
+      to   { transform: scale(1);  opacity: 1; }
+    }
+
+    .answer-buttons {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      padding: 0 24px 48px;
+    }
+
+    .btn-answer {
+      padding: 22px 16px;
+      border: 2px solid var(--gray-2);
+      border-radius: var(--radius-md);
+      background: var(--white);
+      font-family: var(--font);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      transition: all .18s ease;
+      box-shadow: var(--shadow-sm);
+    }
+    .btn-answer:active { transform: scale(.96); }
+
+    .btn-answer .ans-label {
+      font-size: 22px;
+      font-weight: 900;
+      letter-spacing: .5px;
+    }
+    .btn-answer .ans-sub {
+      font-size: 12px;
+      font-weight: 400;
+      color: var(--muted);
+    }
+
+    .btn-yes .ans-label { color: var(--red); }
+    .btn-yes:hover, .btn-yes:focus {
+      border-color: var(--red);
+      background: var(--red-soft);
+      box-shadow: 0 4px 16px rgba(227,24,55,.15);
+    }
+
+    .btn-no .ans-label { color: var(--dark); }
+    .btn-no:hover, .btn-no:focus {
+      border-color: var(--dark);
+      background: var(--gray-1);
+    }
+
+
+    /* ════════════════════════════════
+       LOADING SCREEN
+    ════════════════════════════════ */
+    #screen-loading {
+      background: var(--red);
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 60px 32px;
+    }
+
+    .loading-icon {
+      width: 84px; height: 84px;
+      border-radius: 50%;
+      background: rgba(255,255,255,.15);
+      border: 2px solid rgba(255,255,255,.25);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 38px;
+      margin: 0 auto 36px;
+      animation: pulse 2s ease-in-out infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50%       { transform: scale(1.06); opacity: .85; }
+    }
+
+    .loading-title {
+      font-size: 24px;
+      font-weight: 900;
+      color: var(--white);
+      letter-spacing: -.4px;
+      margin-bottom: 8px;
+    }
+    .loading-sub {
+      font-size: 14px;
+      color: rgba(255,255,255,.7);
+      font-weight: 400;
+      line-height: 1.65;
+    }
+
+    .loading-steps {
+      margin-top: 48px;
+      width: 100%;
+      text-align: left;
+    }
+    .loading-step {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      padding: 16px 0;
+      border-bottom: 1px solid rgba(255,255,255,.15);
+      opacity: 0;
+      transform: translateY(6px);
+      transition: opacity .5s ease, transform .5s ease;
+    }
+    .loading-step:first-child { border-top: 1px solid rgba(255,255,255,.15); }
+    .loading-step.show { opacity: 1; transform: translateY(0); }
+    .step-dot {
+      width: 7px; height: 7px;
+      border-radius: 50%;
+      background: rgba(255,255,255,.7);
+      flex-shrink: 0;
+    }
+    .step-text {
+      font-size: 14px;
+      color: rgba(255,255,255,.8);
+      font-weight: 400;
+    }
+
+
+    /* ════════════════════════════════
+       RESULT SCREEN
+    ════════════════════════════════ */
+    #screen-result { background: var(--gray-1); }
+
+    .result-capture-area { background: var(--gray-1); }
+
+    .result-header {
+      background: var(--red);
+      padding: 48px 28px 36px;
+      position: relative;
+      overflow: hidden;
+    }
+    .result-header::before {
+      content: '';
+      position: absolute;
+      top: -60px; right: -60px;
+      width: 200px; height: 200px;
+      border-radius: 50%;
+      background: rgba(255,255,255,.06);
+    }
+    .result-overline {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 2.5px;
+      color: rgba(255,255,255,.65);
+      text-transform: uppercase;
+      margin-bottom: 12px;
+      position: relative;
+    }
+    .result-title {
+      font-size: 26px;
+      font-weight: 900;
+      color: var(--white);
+      line-height: 1.38;
+      letter-spacing: -.5px;
+      margin-bottom: 8px;
+      position: relative;
+    }
+    .result-sub {
+      font-size: 14px;
+      color: rgba(255,255,255,.7);
+      line-height: 1.6;
+      font-weight: 400;
+      position: relative;
+    }
+
+    /* Product card */
+    .result-product-wrap { padding: 20px 20px 0; }
+
+    .result-product-card {
+      background: var(--white);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-md);
+      overflow: hidden;
+    }
+
+    .product-image-area {
+      height: 240px;
+      background: var(--cream) !important;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* ✅ 개선: 상품 이미지 렌더링 품질 */
+    .product-image-area img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      mix-blend-mode: multiply;
+      padding: 16px;
+      /* 이미지 축소 시 선명도 유지 */
+      image-rendering: -webkit-optimize-contrast;
+      image-rendering: auto;
+    }
+    .product-image-placeholder {
+      font-size: 72px;
+    }
+    .product-badge {
+      position: absolute;
+      top: 14px; left: 14px;
+      background: var(--red);
+      color: var(--white);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 5px 12px;
+      border-radius: 50px;
+      letter-spacing: .3px;
+    }
+
+    .product-info { padding: 20px 22px 24px; }
+
+    .product-recommend-label {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 1.5px;
+      color: var(--red);
+      text-transform: uppercase;
+      margin-bottom: 8px;
+    }
+    .product-name {
+      font-size: 21px;
+      font-weight: 900;
+      color: var(--dark);
+      margin-bottom: 8px;
+      letter-spacing: -.4px;
+      line-height: 1.3;
+    }
+    .product-desc {
+      font-size: 14px;
+      color: var(--muted);
+      line-height: 1.7;
+      margin-bottom: 16px;
+      font-weight: 400;
+    }
+    .product-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+    .product-tag {
+      background: var(--red-soft);
+      border: 1px solid rgba(227,24,55,.2);
+      border-radius: 50px;
+      padding: 5px 13px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--red);
+    }
+
+    /* Sections */
+    .result-section {
+      margin: 16px 20px 0;
+      background: var(--white);
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-sm);
+      overflow: hidden;
+    }
+
+    .section-header {
+      padding: 16px 20px;
+      border-bottom: 1.5px solid var(--gray-2);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .section-accent {
+      width: 4px; height: 16px;
+      background: var(--red);
+      border-radius: 2px;
+    }
+    .section-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--dark);
+      letter-spacing: -.1px;
+    }
+
+    /* Analysis */
+    .analysis-prose {
+      padding: 20px 20px 6px;
+    }
+    .analysis-body {
+      font-size: 14.5px;
+      color: var(--mid);
+      line-height: 1.8;
+      margin-bottom: 16px;
+    }
+    .analysis-rec {
+      background: var(--red-soft);
+      border-left: 3px solid var(--red);
+      border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+      padding: 14px 16px;
+      font-size: 13.5px;
+      color: var(--mid);
+      line-height: 1.7;
+      margin-bottom: 14px;
+    }
+    .analysis-rec strong {
+      color: var(--red);
+      font-weight: 700;
+    }
+
+    /* Coaching */
+    .coaching-list {
+      padding: 16px 20px 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .coaching-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 14px;
+    }
+    .coaching-num {
+      min-width: 24px; height: 24px;
+      border-radius: 50%;
+      background: var(--red);
+      color: var(--white);
+      font-size: 12px;
+      font-weight: 700;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+    .coaching-text {
+      font-size: 14px;
+      color: var(--mid);
+      line-height: 1.65;
+    }
+
+    /* Actions */
+    .result-actions {
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .btn-action {
+      width: 100%;
+      padding: 18px;
+      border-radius: var(--radius-md);
+      font-family: var(--font);
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      border: none;
+      transition: all .15s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      letter-spacing: -.2px;
+    }
+    .btn-action:active { transform: scale(.98); }
+
+    .btn-purchase {
+      background: var(--red);
+      color: var(--white) !important;
+      text-decoration: none;
+      box-shadow: 0 6px 20px rgba(227,24,55,.30);
+    }
+    .btn-purchase:active { background: var(--red-dark); }
+
+    .btn-restart {
+      background: var(--white);
+      color: var(--mid);
+      border: 1.5px solid var(--gray-2) !important;
+    }
+    .btn-restart:active { background: var(--gray-1); }
+
+    .result-legal {
+      text-align: center;
+      padding: 0 24px 36px;
+      font-size: 11.5px;
+      color: var(--gray-3);
+      line-height: 1.7;
+    }
+
+    ::-webkit-scrollbar { display: none; }
+
+    @media (min-width: 480px) {
+      #app { box-shadow: 0 0 48px rgba(0,0,0,.12); min-height: 100vh; }
+    }
+  </style>
+</head>
+<body>
+<div id="app">
+
+  <!-- ① 시작 화면 -->
+  <div id="screen-start" class="screen active">
+    <div class="start-hero-img">
+      <!--
+        ✅ 이미지 화질 개선 포인트:
+        1. width/height 명시 → 브라우저가 올바른 크기로 렌더링
+        2. loading="eager" → 첫 화면이므로 즉시 로드
+        3. decoding="async" → UI 블로킹 없이 디코딩
+        4. srcset → Retina(2배 해상도) 디스플레이 대응
+
+        ⚠️ 카카오톡으로 받은 이미지 대신 원본 사진을 사용하세요!
+           카카오톡은 이미지 전송 시 자동으로 압축합니다.
+           원본 파일을 직접 GitHub에 업로드해야 선명하게 보입니다.
+
+        srcset 사용법:
+        - 일반 화면용:   파일명.png (1x)
+        - Retina 화면용: 파일명@2x.png (2x) ← 원본의 2배 크기로 준비
+      -->
+      <picture>
+        <source
+          type="image/webp"
+          srcset="hero-grain.webp 1x, hero-grain@2x.webp 2x"
+        />
+        <img
+          src="KakaoTalk_20260509_162408802.png"
+          srcset="KakaoTalk_20260509_162408802.png 1x, KakaoTalk_20260509_162408802@2x.png 2x"
+          alt="롯데마트 제타 잡곡 테스트"
+          width="480"
+          height="640"
+          loading="eager"
+          decoding="async"
+        />
+      </picture>
+    </div>
+    <div class="start-bottom">
+      <button class="btn-start" onclick="startQuiz()">분석 시작하기 →</button>
+      <p class="start-legal">본 테스트는 건강 참고용이며 의료적 진단이 아닙니다</p>
+    </div>
+  </div>
+
+  <!-- ② 질문 화면 -->
+  <div id="screen-quiz" class="screen">
+    <div class="quiz-header">
+      <div class="quiz-topbar">
+        <button class="btn-back" onclick="goBack()">←</button>
+        <div class="quiz-counter">
+          <strong id="current-q">1</strong> / 12
+        </div>
+        <div style="width:40px"></div>
+      </div>
+      <div class="progress-track">
+        <div class="progress-fill" id="progress-fill" style="width:8.3%"></div>
+      </div>
+    </div>
+
+    <div class="quiz-body">
+      <div class="question-num" id="q-badge">질문 1</div>
+      <p class="question-text" id="question-text">질문 로딩 중...</p>
+      <div class="question-emoji" id="question-emoji"></div>
+    </div>
+
+    <div class="answer-buttons">
+      <button class="btn-answer btn-yes" onclick="answer(true)">
+        <span class="ans-label">YES</span>
+        <span class="ans-sub">그런 편이에요</span>
+      </button>
+      <button class="btn-answer btn-no" onclick="answer(false)">
+        <span class="ans-label">NO</span>
+        <span class="ans-sub">그렇지 않아요</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- ③ 로딩 화면 -->
+  <div id="screen-loading" class="screen">
+    <div class="loading-icon">🌾</div>
+    <p class="loading-title">분석 중이에요!</p>
+    <p class="loading-sub">답변을 바탕으로<br>꼭 맞는 잡곡을 찾고 있어요</p>
+    <div class="loading-steps">
+      <div class="loading-step" id="ls1">
+        <span class="step-dot"></span>
+        <span class="step-text">식후 패턴 분석 중</span>
+      </div>
+      <div class="loading-step" id="ls2">
+        <span class="step-dot"></span>
+        <span class="step-text">생활 습관 데이터 확인 중</span>
+      </div>
+      <div class="loading-step" id="ls3">
+        <span class="step-dot"></span>
+        <span class="step-text">맞춤 잡곡 추천 준비 중</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ④ 결과 화면 -->
+  <div id="screen-result" class="screen">
+    <div class="result-capture-area" id="capture-area">
+
+      <div class="result-header">
+        <div class="result-overline">Analysis Complete</div>
+        <h2 class="result-title">내 몸상태에 맞는<br>잡곡을 찾았어요!</h2>
+        <p class="result-sub" id="result-header-sub">현재 식습관을 분석한 맞춤 추천이에요</p>
+      </div>
+
+      <!-- 추천 상품 카드 -->
+      <div class="result-product-wrap">
+        <div class="result-product-card">
+          <div class="product-image-area" id="product-image-area">
+            <div class="product-image-placeholder" id="product-emoji">🌾</div>
+            <div class="product-badge">맞춤 추천</div>
+          </div>
+          <div class="product-info">
+            <div class="product-recommend-label">추천 밸런스 잡곡</div>
+            <div class="product-name" id="product-name">상품명</div>
+            <div class="product-desc" id="product-desc">설명</div>
+            <div class="product-tags" id="product-tags"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 식습관 분석 -->
+      <div class="result-section">
+        <div class="section-header">
+          <div class="section-accent"></div>
+          <span class="section-title">식습관 분석 결과</span>
+        </div>
+        <div class="analysis-prose" id="analysis-list"></div>
+      </div>
+
+      <!-- 맞춤 코칭 -->
+      <div class="result-section">
+        <div class="section-header">
+          <div class="section-accent"></div>
+          <span class="section-title">오늘부터 해보세요</span>
+        </div>
+        <div class="coaching-list" id="coaching-list"></div>
+      </div>
+
+    </div><!-- /capture-area -->
+
+    <!-- 액션 버튼 -->
+    <div class="result-actions">
+      <a class="btn-action btn-purchase" id="btn-purchase"
+         href="https://lottemartzetta.com" target="_blank">
+        추천 상품 구매하러 가기
+      </a>
+      <button class="btn-action btn-restart" onclick="restartQuiz()">
+        다시 분석하기
+      </button>
+    </div>
+    <p class="result-legal">
+      본 테스트는 건강 참고용이며 의료적 진단이 아닙니다.<br>
+      식습관 개선은 전문가와 상담 후 결정하세요.
+    </p>
+
+  </div><!-- /screen-result -->
+
+</div><!-- /app -->
+
+<script>
+const QUESTIONS = [
+  {
+    text: "밥 먹고 나면\n졸리신가요?",
+    emoji: "😴",
+    scores: { diabetes: 3, digestive: 0, protein: 1, hypertension: 0, farro: 0 }
+  },
+  {
+    text: "단 음식이\n자주 당기시나요?",
+    emoji: "🍬",
+    scores: { diabetes: 3, digestive: 0, protein: 1, hypertension: 0, farro: 0 }
+  },
+  {
+    text: "밀가루나 탄수화물을\n자주 드시나요?",
+    emoji: "🍚",
+    scores: { diabetes: 3, digestive: 1, protein: 0, hypertension: 0, farro: 0 }
+  },
+  {
+    text: "식사 후 속이\n자주 더부룩하신가요?",
+    emoji: "😮‍💨",
+    scores: { diabetes: 0, digestive: 3, protein: 0, hypertension: 0, farro: 0 }
+  },
+  {
+    text: "장 건강이\n신경 쓰이시나요?",
+    emoji: "🌿",
+    scores: { diabetes: 0, digestive: 3, protein: 0, hypertension: 0, farro: 0 }
+  },
+  {
+    text: "채소를\n자주 못 드시나요?",
+    emoji: "🥦",
+    scores: { diabetes: 0, digestive: 3, protein: 1, hypertension: 0, farro: 0 }
+  },
+  {
+    text: "쉽게 지치고\n활력이 부족하신가요?",
+    emoji: "🔋",
+    scores: { diabetes: 1, digestive: 0, protein: 3, hypertension: 0, farro: 0 }
+  },
+  {
+    text: "아침에 일어나도\n피곤하신가요?",
+    emoji: "🌅",
+    scores: { diabetes: 0, digestive: 0, protein: 3, hypertension: 0, farro: 0 }
+  },
+  {
+    text: "짠 음식이나\n국물을 좋아하시나요?",
+    emoji: "🍲",
+    scores: { diabetes: 0, digestive: 0, protein: 0, hypertension: 3, farro: 0 }
+  },
+  {
+    text: "몸이 자주\n붓는 느낌이 있으신가요?",
+    emoji: "💧",
+    scores: { diabetes: 0, digestive: 0, protein: 0, hypertension: 3, farro: 0 }
+  },
+  {
+    text: "운동량이\n부족한 편이신가요?",
+    emoji: "🚶",
+    scores: { diabetes: 0, digestive: 0, protein: 1, hypertension: 2, farro: 0 }
+  },
+  {
+    text: "식사가\n자주 불규칙하신가요?",
+    emoji: "🕐",
+    scores: { diabetes: 1, digestive: 1, protein: 3, hypertension: 0, farro: 0 }
+  }
+];
+
+const PRODUCTS = {
+  diabetes: {
+    id: "diabetes",
+    name: "저당 밸런스 더 오색 현미",
+    subtitle: "혈당 밸런스 관리형",
+    emoji: "🌾",
+    gradient: "linear-gradient(135deg, #F5EDD8 0%, #EDE0C4 100%)",
+    desc: "오색 현미와 천천히 소화되는 곡물 구성으로 식후 부담을 줄이고, 균형 잡힌 탄수화물 식습관을 돕습니다.",
+    tags: ["식후 부담 관리", "천천히 소화", "오색 현미"],
+    url: "https://lottemartzetta.com/products/OS8809191315502/details",
+    lineupKey: "diabetes",
+    image: "img-diabetes.png",
+    imageWidth: 480,
+    imageHeight: 480
+  },
+  digestive: {
+    id: "digestive",
+    name: "속편한 밸런스 숙성 찰진8곡",
+    subtitle: "소화 편안함 관리형",
+    emoji: "🫙",
+    gradient: "linear-gradient(135deg, #F5EDD8 0%, #EDE0C4 100%)",
+    desc: "발효 숙성 8곡으로 구성되어 편안한 식사 습관을 만들어드립니다. 찰진 식감과 부담 없는 구성이 특징입니다.",
+    tags: ["편안한 식사 습관", "발효 숙성 8곡", "찰진 식감"],
+    url: "https://lottemartzetta.com/products/OS8809191315526/details",
+    lineupKey: "digestive",
+    image: "img-digestive.png",
+    imageWidth: 480,
+    imageHeight: 480
+  },
+  protein: {
+    id: "protein",
+    name: "프로틴 밸런스 더 고단백 11곡",
+    subtitle: "활력 에너지 관리형",
+    emoji: "💪",
+    gradient: "linear-gradient(135deg, #F5EDD8 0%, #EDE0C4 100%)",
+    desc: "11가지 곡물로 단백질 균형을 맞춰 활력 있는 하루를 도와드립니다. 든든하고 균형 잡힌 식사를 경험하세요.",
+    tags: ["단백질 균형", "고단백 11곡", "든든한 식사"],
+    url: "https://lottemartzetta.com/products/OS8809191315496/details",
+    lineupKey: "protein",
+    image: "img-protein.png",
+    imageWidth: 480,
+    imageHeight: 480
+  },
+  hypertension: {
+    id: "hypertension",
+    name: "저당 밸런스 더 오색 현미",
+    subtitle: "나트륨 밸런스 관리형",
+    emoji: "🌾",
+    gradient: "linear-gradient(135deg, #F5EDD8 0%, #EDE0C4 100%)",
+    desc: "가벼운 오색 현미 구성으로 나트륨 밸런스를 도와드립니다. 부담 없는 하루를 위한 맞춤 곡물입니다.",
+    tags: ["나트륨 밸런스", "가벼운 식습관", "오색 현미"],
+    url: "https://lottemartzetta.com/products/OS8809191315502/details",
+    lineupKey: "diabetes",
+    image: "img-diabetes.png",
+    imageWidth: 480,
+    imageHeight: 480
+  },
+  farro: {
+    id: "farro",
+    name: "속편한 밸런스 숙성 찰진8곡",
+    subtitle: "전체 균형형",
+    emoji: "🫙",
+    gradient: "linear-gradient(135deg, #F5EDD8 0%, #EDE0C4 100%)",
+    desc: "발효 숙성 8곡의 영양을 균형 있게 담았습니다. 전체적인 건강한 식사 습관을 원하시는 분께 추천드립니다.",
+    tags: ["전체 균형", "발효 숙성 8곡", "건강한 식습관"],
+    url: "https://lottemartzetta.com/products/OS8809191315526/details",
+    lineupKey: "digestive",
+    image: "img-digestive.png",
+    imageWidth: 480,
+    imageHeight: 480
+  }
+};
+
+const ANALYSIS_TEXT = {
+  diabetes: {
+    body: "탄수화물 위주의 식사가 습관화된 패턴이에요. 식후에 자주 나른하고 졸린 건, 흰쌀밥이나 밀가루 음식이 혈당을 빠르게 올렸다가 급격히 떨어뜨리기 때문이에요. 단 음식이 자꾸 당기는 것도 같은 이유예요. 혈당이 떨어질 때 몸이 빠른 에너지를 찾는 거거든요. 지금 식단에 천천히 소화되는 잡곡을 더해주면 이 사이클을 끊는 데 도움이 돼요.",
+    rec: "저당 밸런스 더·오색현미는 당류가 100g당 1.1g에 불과하고, 돼지감자추출물이 함유되어 있어 혈당 관리에 신경 쓰는 분들에게 특히 잘 맞아요. 나트륨도 0mg이라 흰쌀밥을 대체하기에 부담이 없어요."
+  },
+  digestive: {
+    body: "식사 후 속이 자주 더부룩하고 장이 예민한 편이에요. 채소 섭취가 부족하면 장이 규칙적으로 움직이기 어렵고, 소화 부담이 쌓이면서 만성 피로로 이어지기도 해요. 장 건강은 면역력과도 직결되기 때문에 지금 신호를 가볍게 보지 않는 게 좋아요.",
+    rec: "속편한 밸런스 숙성 찰진8곡은 나트륨이 100g당 5mg, 당류 0g으로 위와 장에 자극이 거의 없어요. 8가지 곡물을 발효 숙성해 소화 흡수가 쉽게 설계된 제품이라 속 불편함이 잦은 분께 딱 맞아요."
+  },
+  protein: {
+    body: "충분히 자도 피곤하고, 조금만 움직여도 지치는 상태예요. 식사가 불규칙하면 몸이 에너지를 일정하게 공급받지 못해서 만성 피로가 생기기 쉬워요. 단백질과 복합 탄수화물이 균형 있게 들어오지 않으면 근육이 회복되지 않고 활력도 떨어지고요.",
+    rec: "프로틴 밸런스 더·고단백 11곡은 100g당 단백질이 19.5g으로, 일반 백미(6.8g)의 약 3배예요. 한 끼로 1일 단백질 권장량의 47.8%를 채울 수 있어서, 아침 한 그릇만으로도 하루 에너지의 절반을 잡을 수 있어요."
+  },
+  hypertension: {
+    body: "짠 음식을 즐기고 몸이 자주 붓는다면, 나트륨이 체내에 쌓여 수분 순환이 원활하지 않은 상태일 수 있어요. 운동량까지 부족하면 이 부기가 잘 빠지지 않아 몸이 항상 무겁게 느껴지기도 해요.",
+    rec: "저당 밸런스 더·오색현미는 나트륨이 0mg이라 짠 음식을 즐기는 분들이 부기 걱정 없이 먹을 수 있어요. 오색현미에 풍부한 칼륨이 나트륨 배출을 도와 몸의 수분 균형을 잡는 데 도움을 줘요."
+  },
+  farro: {
+    body: "식후 피로, 소화 부담, 활력 저하까지 여러 부분에서 고르게 신호가 오고 있어요. 어느 한 가지만의 문제가 아니라 전반적인 식습관 리듬이 흐트러진 상태예요. 작은 변화가 쌓이면 몸 전체가 달라지는 걸 느낄 수 있어요.",
+    rec: "속편한 밸런스 숙성 찰진8곡은 찰쌀, 현미, 찰흑미, 보리, 수수 등 8가지 곡물이 골고루 들어가 특정 영양소에 치우치지 않아요. 당류 0g, 나트륨 5mg의 깔끔한 구성으로 매일 꾸준히 먹기 좋은 기본 잡곡이에요."
+  },
+  healthy: {
+    body: "전반적으로 균형 잡힌 식습관을 유지하고 있어요. 식후 불편함도 적고, 에너지 수준도 안정적인 편이에요. 지금 이 상태를 유지하는 것 자체가 건강 관리의 핵심이에요.",
+    rec: "지금의 좋은 컨디션을 더 탄탄하게 유지하고 싶다면 프로틴 밸런스 더·고단백 11곡을 추천해요. 100g당 단백질 19.5g으로 근육과 체력을 꾸준히 관리해주고, 11가지 곡물의 다양한 영양소가 몸의 균형을 잡아줘요."
+  }
+};
+
+const COACHING_MAP = {
+  diabetes: [
+    "흰쌀밥 대신 잡곡밥 비율 조금씩 늘려보세요",
+    "단 음료 대신 물이나 따뜻한 차를 드셔보세요",
+    "채소나 단백질을 먼저 먹는 식사 순서 바꿔보기"
+  ],
+  digestive: [
+    "식사 후 가벼운 산책 10분을 실천해보세요",
+    "채소 반찬을 매 끼니 한 가지씩 추가해보세요",
+    "물을 하루 6~8잔 충분히 마셔보세요"
+  ],
+  protein: [
+    "아침 식사를 거르지 않는 습관을 만들어보세요",
+    "두부, 달걀, 생선 등 단백질 식품을 매끼 챙겨보세요",
+    "규칙적인 식사 시간을 정해서 지켜보세요"
+  ],
+  hypertension: [
+    "국물 음식을 드실 때 건더기 위주로 드셔보세요",
+    "소금 대신 레몬즙이나 식초로 맛을 내보세요",
+    "물을 충분히 마셔 나트륨 배출을 도와주세요"
+  ],
+  farro: [
+    "다양한 색깔의 채소를 골고루 드셔보세요",
+    "규칙적인 식사 시간으로 생활 리듬을 만들어보세요",
+    "흰쌀밥에 잡곡을 조금씩 섞어 드셔보세요"
+  ]
+};
+
+let currentQ = 0;
+let answers  = [];
+let scores   = { diabetes: 0, digestive: 0, protein: 0, hypertension: 0, farro: 0 };
+
+function showScreen(targetId, fromId) {
+  const from = document.getElementById(fromId);
+  const to   = document.getElementById(targetId);
+
+  if (from) {
+    from.style.transition = 'opacity .3s ease, transform .3s ease';
+    from.style.opacity    = '0';
+    from.style.transform  = 'translateX(-30px)';
+    setTimeout(() => { from.classList.remove('active'); from.style.cssText = ''; }, 320);
+  }
+
+  if (to) {
+    to.classList.add('active');
+    to.style.transition = 'none';
+    to.style.opacity    = '0';
+    to.style.transform  = 'translateX(30px)';
+    to.getBoundingClientRect();
+    requestAnimationFrame(() => {
+      to.style.transition = 'opacity .38s ease, transform .38s ease';
+      to.style.opacity    = '1';
+      to.style.transform  = 'translateX(0)';
+    });
+  }
+}
+
+function startQuiz() {
+  currentQ = 0;
+  answers  = [];
+  scores   = { diabetes: 0, digestive: 0, protein: 0, hypertension: 0, farro: 0 };
+  renderQuestion();
+  showScreen('screen-quiz', 'screen-start');
+}
+
+function renderQuestion() {
+  const q = QUESTIONS[currentQ];
+  document.getElementById('current-q').textContent     = currentQ + 1;
+  document.getElementById('q-badge').textContent       = `질문 ${currentQ + 1}`;
+  document.getElementById('question-text').textContent = q.text;
+  document.getElementById('progress-fill').style.width = ((currentQ + 1) / QUESTIONS.length * 100) + '%';
+  const emojiEl = document.getElementById('question-emoji');
+  emojiEl.textContent = q.emoji;
+  emojiEl.style.animation = 'none';
+  emojiEl.getBoundingClientRect();
+  emojiEl.style.animation = '';
+}
+
+function answer(isYes) {
+  answers.push(isYes);
+
+  if (isYes) {
+    const q = QUESTIONS[currentQ];
+    Object.keys(q.scores).forEach(k => { scores[k] += q.scores[k]; });
+  }
+
+  const buttons = document.querySelectorAll('.btn-answer');
+  buttons.forEach(b => { b.style.pointerEvents = 'none'; });
+
+  setTimeout(() => {
+    buttons.forEach(b => { b.style.pointerEvents = ''; });
+    if (currentQ < QUESTIONS.length - 1) {
+      currentQ++;
+      const body = document.querySelector('.quiz-body');
+      body.style.opacity    = '0';
+      body.style.transform  = 'translateX(-20px)';
+      body.style.transition = 'all .2s ease';
+      setTimeout(() => {
+        renderQuestion();
+        body.style.transform = 'translateX(20px)';
+        body.style.opacity   = '0';
+        setTimeout(() => {
+          body.style.transition = 'all .3s ease';
+          body.style.transform  = 'translateX(0)';
+          body.style.opacity    = '1';
+        }, 50);
+      }, 200);
+    } else {
+      showLoading();
+    }
+  }, 200);
+}
+
+function goBack() {
+  if (currentQ === 0) { showScreen('screen-start', 'screen-quiz'); return; }
+  currentQ--;
+  const lastAnswer = answers.pop();
+  if (lastAnswer) {
+    const q = QUESTIONS[currentQ];
+    Object.keys(q.scores).forEach(k => { scores[k] -= q.scores[k]; });
+  }
+  renderQuestion();
+}
+
+function showLoading() {
+  showScreen('screen-loading', 'screen-quiz');
+  setTimeout(() => document.getElementById('ls1').classList.add('show'), 300);
+  setTimeout(() => document.getElementById('ls2').classList.add('show'), 900);
+  setTimeout(() => document.getElementById('ls3').classList.add('show'), 1500);
+  setTimeout(() => showResult(), 2800);
+}
+
+function showResult() {
+  const yesCount = answers.filter(Boolean).length;
+  let recommended = 'farro';
+
+  if (yesCount >= 3) {
+    let maxScore = 0;
+    Object.entries(scores).forEach(([key, val]) => {
+      if (key !== 'farro' && val > maxScore) { maxScore = val; recommended = key; }
+    });
+    const topScore = scores[recommended];
+    const ties = Object.entries(scores).filter(([k, v]) => k !== 'farro' && v === topScore);
+    if (ties.length > 1) recommended = 'farro';
+  }
+
+  const prod = PRODUCTS[recommended];
+
+  const imgArea = document.getElementById('product-image-area');
+  imgArea.style.background = '#F5EDD8';
+
+  // ✅ 개선: width/height 명시 + decoding="async" 추가로 선명한 렌더링
+  imgArea.innerHTML = `
+    <picture>
+      <source type="image/webp" srcset="${prod.image.replace('.png', '.webp')} 1x, ${prod.image.replace('.png', '@2x.webp')} 2x" />
+      <img
+        src="${prod.image}"
+        srcset="${prod.image} 1x, ${prod.image.replace('.png', '@2x.png')} 2x"
+        alt="${prod.name}"
+        width="${prod.imageWidth}"
+        height="${prod.imageHeight}"
+        style="width:100%;height:100%;object-fit:contain;mix-blend-mode:multiply;padding:16px;"
+        decoding="async"
+        onerror="this.style.display='none';document.getElementById('product-emoji-fb').style.display='flex'"
+      />
+    </picture>
+    <div id="product-emoji-fb" style="display:none;width:100%;height:100%;align-items:center;justify-content:center;font-size:80px;">${prod.emoji}</div>
+    <div class="product-badge">맞춤 추천</div>
+  `;
+
+  document.getElementById('product-name').textContent = prod.name;
+  document.getElementById('product-desc').textContent = prod.desc;
+  document.getElementById('product-tags').innerHTML =
+    prod.tags.map(t => `<span class="product-tag">${t}</span>`).join('');
+
+  const analysisList = document.getElementById('analysis-list');
+  const textKey = yesCount < 3 ? 'healthy' : recommended;
+  const at = ANALYSIS_TEXT[textKey];
+  analysisList.innerHTML = `
+    <p class="analysis-body">${at.body}</p>
+    <div class="analysis-rec">${at.rec}</div>
+  `;
+
+  const coachingList = document.getElementById('coaching-list');
+  coachingList.innerHTML = COACHING_MAP[recommended].map((tip, i) =>
+    `<div class="coaching-item"><div class="coaching-num">${i + 1}</div><div class="coaching-text">${tip}</div></div>`
+  ).join('');
+
+  document.getElementById('btn-purchase').href = prod.url || 'https://lottemartzetta.com';
+
+  ['protein', 'digestive', 'diabetes'].forEach(key => {
+    const card  = document.getElementById('lineup-' + key);
+    const badge = document.getElementById('badge-' + key);
+    if (card)  card.classList.remove('highlighted');
+    if (badge) badge.style.display = 'none';
+  });
+  const lk = prod.lineupKey;
+  if (lk) {
+    const card  = document.getElementById('lineup-' + lk);
+    const badge = document.getElementById('badge-' + lk);
+    if (card)  card.classList.add('highlighted');
+    if (badge) badge.style.display = 'block';
+  }
+
+  document.getElementById('ls1').classList.remove('show');
+  document.getElementById('ls2').classList.remove('show');
+  document.getElementById('ls3').classList.remove('show');
+
+  showScreen('screen-result', 'screen-loading');
+
+  setTimeout(() => {
+    document.getElementById('screen-result').scrollTop = 0;
+    window.scrollTo(0, 0);
+  }, 400);
+}
+
+function captureResult() {
+  const btn = document.querySelector('.btn-capture');
+  if (!btn) return;
+  btn.textContent = '저장 중...';
+  btn.disabled = true;
+  html2canvas(document.getElementById('capture-area'), {
+    scale: 2, useCORS: true, backgroundColor: '#F7F7F5', logging: false
+  }).then(canvas => {
+    const link = document.createElement('a');
+    link.download = '잡곡_분석결과.png';
+    link.href = canvas.toDataURL('image/png');
+    link.click();
+    btn.textContent = '저장 완료!';
+    setTimeout(() => { btn.textContent = '결과 이미지로 저장하기'; btn.disabled = false; }, 2000);
+  }).catch(() => {
+    btn.textContent = '결과 이미지로 저장하기';
+    btn.disabled = false;
+    alert('저장에 실패했습니다. 화면을 스크린샷으로 저장해주세요.');
+  });
+}
+
+function restartQuiz() {
+  showScreen('screen-start', 'screen-result');
+}
+</script>
+</body>
+</html>
